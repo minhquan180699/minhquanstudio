@@ -269,51 +269,69 @@ export function WeddingCardStage({
     return () => stopMusic();
   }, [stopMusic]);
 
+  const startMusic = useCallback(
+    (notifyIfOff = false) => {
+      if (state.media.musicMode === 'off') {
+        if (notifyIfOff) {
+          onNotify('Nhạc nền đang tắt (bật lại ở tab Ảnh & Nhạc)');
+        }
+        return;
+      }
+      if (musicPlaying) return;
+      setMusicPlaying(true);
+      if (state.media.musicMode === 'custom' && state.media.musicUrl) {
+        if (!audioElRef.current || audioElRef.current.src !== state.media.musicUrl) {
+          audioElRef.current = new Audio(state.media.musicUrl);
+          audioElRef.current.loop = true;
+        }
+        audioElRef.current.play().catch(() => {
+          if (notifyIfOff) onNotify('Không thể phát link nhạc này');
+          setMusicPlaying(false);
+        });
+      } else {
+        const notes = [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880, 698.46, 523.25, 659.25];
+        const AudioCtor =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        if (!audioCtxRef.current && AudioCtor) {
+          audioCtxRef.current = new AudioCtor();
+        }
+        if (audioCtxRef.current && audioCtxRef.current.state === 'suspended') {
+          audioCtxRef.current.resume().catch(() => {});
+        }
+        const playStep = () => {
+          const ctx = audioCtxRef.current;
+          if (!ctx) return;
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.type = 'sine';
+          o.frequency.value = notes[noteIdxRef.current++ % notes.length];
+          g.gain.setValueAtTime(0.055, ctx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.0);
+          o.connect(g);
+          g.connect(ctx.destination);
+          o.start();
+          o.stop(ctx.currentTime + 1.05);
+          noteTimerRef.current = window.setTimeout(playStep, 680);
+        };
+        playStep();
+      }
+    },
+    [musicPlaying, onNotify, state.media.musicMode, state.media.musicUrl],
+  );
+
   const toggleMusic = useCallback(() => {
-    if (state.media.musicMode === 'off') {
-      onNotify('Nhạc nền đang tắt (bật lại ở tab Ảnh & Nhạc)');
-      return;
-    }
     if (musicPlaying) {
       stopMusic();
       return;
     }
-    setMusicPlaying(true);
-    if (state.media.musicMode === 'custom' && state.media.musicUrl) {
-      if (!audioElRef.current || audioElRef.current.src !== state.media.musicUrl) {
-        audioElRef.current = new Audio(state.media.musicUrl);
-        audioElRef.current.loop = true;
-      }
-      audioElRef.current.play().catch(() => {
-        onNotify('Không thể phát link nhạc này');
-        setMusicPlaying(false);
-      });
-    } else {
-      const notes = [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880, 698.46, 523.25, 659.25];
-      const AudioCtor =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      if (!audioCtxRef.current && AudioCtor) {
-        audioCtxRef.current = new AudioCtor();
-      }
-      const playStep = () => {
-        const ctx = audioCtxRef.current;
-        if (!ctx) return;
-        const o = ctx.createOscillator();
-        const g = ctx.createGain();
-        o.type = 'sine';
-        o.frequency.value = notes[noteIdxRef.current++ % notes.length];
-        g.gain.setValueAtTime(0.055, ctx.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.0);
-        o.connect(g);
-        g.connect(ctx.destination);
-        o.start();
-        o.stop(ctx.currentTime + 1.05);
-        noteTimerRef.current = window.setTimeout(playStep, 680);
-      };
-      playStep();
-    }
-  }, [musicPlaying, onNotify, state.media.musicMode, state.media.musicUrl, stopMusic]);
+    startMusic(true);
+  }, [musicPlaying, startMusic, stopMusic]);
+
+  const handleOpenEnvelopeClick = useCallback(() => {
+    startMusic(false);
+    onOpenEnvelope();
+  }, [onOpenEnvelope, startMusic]);
 
   // Falling particle canvas effect (when enabled)
   useEffect(() => {
@@ -697,64 +715,30 @@ export function WeddingCardStage({
         style={standaloneGuest ? undefined : { transform: `scale(${zoom})` }}
       >
         <div
-          ref={screenRef}
-          onScroll={measureSelection}
-          onPointerDown={handleScreenPointerDown}
-          className={standaloneGuest ? 'device-screen device-screen-standalone' : 'device-screen'}
-          data-testid="wedding-card-screen"
+          className={standaloneGuest ? 'device-viewport device-viewport-standalone' : 'device-viewport'}
         >
-          {/* Smart Center Snap Guide */}
-          {snapVisible && <div className="center-snap-guide" />}
-
-          {/* Selection Overlay + 6 Resize Handles */}
-          {overlay && editMode && selectedLayerId && (
+          {/* ==================== FULL-SCREEN 0.8s VELVET CURTAIN ENVELOPE OVERLAY ==================== */}
+          {state.sections.envelope && (
             <div
-              className="selection-overlay"
-              style={{
-                top: overlay.top,
-                left: overlay.left,
-                width: overlay.width,
-                height: overlay.height,
-              }}
+              className={`mq-envelope ${envelopeOpen ? 'opened' : ''}`}
+              style={cardCssVars}
+              data-testid="envelope-overlay"
+              aria-hidden={envelopeOpen}
             >
-              <div className="resize-handle handle-corner handle-nw" data-handle="nw" />
-              <div className="resize-handle handle-corner handle-ne" data-handle="ne" />
-              <div className="resize-handle handle-corner handle-sw" data-handle="sw" />
-              <div className="resize-handle handle-corner handle-se" data-handle="se" />
+              {/* Left & Right Velvet Drapery Curtains */}
               <div
-                className="resize-handle handle-edge handle-w"
-                data-handle="w"
-                title="Kéo chỉnh chiều rộng"
+                className="mq-curtain-panel mq-curtain-left de-velvet-surface"
+                data-testid="envelope-curtain-left"
+                aria-hidden="true"
               />
               <div
-                className="resize-handle handle-edge handle-e"
-                data-handle="e"
-                title="Kéo chỉnh chiều rộng"
+                className="mq-curtain-panel mq-curtain-right de-velvet-surface"
+                data-testid="envelope-curtain-right"
+                aria-hidden="true"
               />
-            </div>
-          )}
 
-          {/* Live Dentelle Wedding Card */}
-          <div
-            ref={stageRef}
-            onDoubleClick={handleStageDoubleClick}
-            className={`mq-card ${editMode ? 'edit-mode-active' : ''}`}
-            style={cardCssVars}
-            data-testid="wedding-card-stage"
-          >
-            <canvas
-              ref={canvasRef}
-              className="absolute inset-0 w-full h-full pointer-events-none z-50"
-              aria-hidden="true"
-            />
-
-            {/* ==================== DENTELLE VELVET ENVELOPE OVERLAY ==================== */}
-            {state.sections.envelope && (
-              <div
-                className={`mq-envelope de-velvet-surface ${envelopeOpen ? 'opened' : ''}`}
-                data-testid="envelope-overlay"
-                aria-hidden={envelopeOpen}
-              >
+              {/* Centered Envelope & Wax Seal */}
+              <div className="mq-envelope-content">
                 <div className="text-center mb-6">
                   <div
                     className="text-[10.5px] tracking-[0.34em] uppercase text-[#f7ece2]/80"
@@ -772,7 +756,7 @@ export function WeddingCardStage({
 
                 <button
                   type="button"
-                  onClick={onOpenEnvelope}
+                  onClick={handleOpenEnvelopeClick}
                   aria-label="Mở thiệp"
                   className="group relative border-0 bg-transparent p-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#f5e1cf]"
                 >
@@ -789,7 +773,7 @@ export function WeddingCardStage({
 
                 <button
                   type="button"
-                  onClick={onOpenEnvelope}
+                  onClick={handleOpenEnvelopeClick}
                   className="mt-6 flex items-center gap-3 bg-transparent border-0 cursor-pointer text-[#f6ebe0]/85 hover:text-white transition-colors"
                 >
                   <span className="h-px w-6 bg-[#f6ebe0]/45" aria-hidden="true" />
@@ -802,9 +786,64 @@ export function WeddingCardStage({
                   <span className="h-px w-6 bg-[#f6ebe0]/45" aria-hidden="true" />
                 </button>
               </div>
+            </div>
+          )}
+
+          <div
+            ref={screenRef}
+            onScroll={measureSelection}
+            onPointerDown={handleScreenPointerDown}
+            className={`${standaloneGuest ? 'device-screen device-screen-standalone' : 'device-screen'} ${
+              state.sections.envelope && !envelopeOpen ? 'device-screen-locked' : ''
+            }`}
+            data-testid="wedding-card-screen"
+          >
+            {/* Smart Center Snap Guide */}
+            {snapVisible && <div className="center-snap-guide" />}
+
+            {/* Selection Overlay + 6 Resize Handles */}
+            {overlay && editMode && selectedLayerId && (
+              <div
+                className="selection-overlay"
+                style={{
+                  top: overlay.top,
+                  left: overlay.left,
+                  width: overlay.width,
+                  height: overlay.height,
+                }}
+              >
+                <div className="resize-handle handle-corner handle-nw" data-handle="nw" />
+                <div className="resize-handle handle-corner handle-ne" data-handle="ne" />
+                <div className="resize-handle handle-corner handle-sw" data-handle="sw" />
+                <div className="resize-handle handle-corner handle-se" data-handle="se" />
+                <div
+                  className="resize-handle handle-edge handle-w"
+                  data-handle="w"
+                  title="Kéo chỉnh chiều rộng"
+                />
+                <div
+                  className="resize-handle handle-edge handle-e"
+                  data-handle="e"
+                  title="Kéo chỉnh chiều rộng"
+                />
+              </div>
             )}
 
-            {/* Custom Free Layers */}
+            {/* Live Dentelle Wedding Card */}
+            <div
+              ref={stageRef}
+              onDoubleClick={handleStageDoubleClick}
+              className={`mq-card ${editMode ? 'edit-mode-active' : ''}`}
+              style={cardCssVars}
+              data-testid="wedding-card-stage"
+            >
+              <canvas
+                ref={canvasRef}
+                className="absolute inset-0 w-full h-full pointer-events-none z-50"
+                aria-hidden="true"
+              />
+
+              {/* Custom Free Layers */}
             {state.customLayers.map((cl) => (
               <div
                 key={cl.id}
@@ -1985,6 +2024,8 @@ export function WeddingCardStage({
                   type="button"
                   onClick={toggleMusic}
                   aria-label={musicPlaying ? 'Tắt nhạc nền' : 'Bật nhạc nền'}
+                  data-testid="music-fab-btn"
+                  data-playing={musicPlaying ? 'true' : 'false'}
                   className={`w-10 h-10 rounded-full border shadow-md flex items-center justify-center transition-colors cursor-pointer ${
                     musicPlaying
                       ? 'bg-[#6e1626] border-[#6e1626] text-white'
@@ -2007,6 +2048,7 @@ export function WeddingCardStage({
                 </button>
               )}
             </div>
+          </div>
           </div>
         </div>
       </div>

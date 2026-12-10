@@ -198,8 +198,17 @@ export function generateStandaloneHtml(
     .de-film img { width: 100%; aspect-ratio: 4 / 3.2; object-fit: cover; display: block; filter: grayscale(100%) contrast(1.06); cursor: pointer; }
     .de-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px 2px; font-variant-numeric: tabular-nums; }
     .de-cal-cell { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: 13px; }
-    .mq-envelope { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; transition: opacity 0.65s ease, transform 0.65s ease, visibility 0.65s; }
-    .mq-envelope.opened { opacity: 0; transform: scale(1.04); visibility: hidden; pointer-events: none; }
+    body.env-locked { overflow: hidden; height: 100dvh; }
+    .mq-envelope { position: fixed; inset: 0; width: 100vw; height: 100dvh; z-index: 80; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; overflow: hidden; visibility: visible; transition: visibility 0s linear 0s; }
+    .mq-envelope.opened { pointer-events: none; visibility: hidden; transition: visibility 0s linear 0.8s; }
+    .mq-curtain { position: absolute; top: 0; bottom: 0; width: 50.1%; z-index: 1; transition: transform 0.8s cubic-bezier(0.76, 0, 0.24, 1); will-change: transform; }
+    .mq-curtain::after { content: ''; position: absolute; inset: 0; pointer-events: none; background-image: repeating-linear-gradient(90deg, rgba(0,0,0,0.22) 0px, rgba(255,215,222,0.06) 16px, rgba(0,0,0,0.28) 34px, rgba(255,222,228,0.05) 52px); }
+    .mq-curtain-l { left: 0; border-right: 1px solid rgba(236,204,178,0.28); box-shadow: 8px 0 28px rgba(0,0,0,0.52); }
+    .mq-curtain-r { right: 0; border-left: 1px solid rgba(236,204,178,0.28); box-shadow: -8px 0 28px rgba(0,0,0,0.52); }
+    .mq-envelope.opened .mq-curtain-l { transform: translateX(-105%); }
+    .mq-envelope.opened .mq-curtain-r { transform: translateX(105%); }
+    .mq-env-inner { position: relative; z-index: 3; display: flex; flex-direction: column; align-items: center; transition: opacity 0.32s ease-out, transform 0.36s ease-out; }
+    .mq-envelope.opened .mq-env-inner { opacity: 0; transform: scale(0.92) translateY(-10px); }
     .de-env-box { position: relative; width: 286px; aspect-ratio: 1.44 / 1; background: linear-gradient(155deg, color-mix(in srgb, var(--primary) 88%, #1d0409), var(--velvet)); box-shadow: 0 24px 48px rgba(0,0,0,0.6); border-radius: 2px; overflow: hidden; cursor: pointer; }
     .de-env-flap { position: absolute; top: 0; left: 0; right: 0; height: 58%; background: linear-gradient(180deg, var(--primary), var(--velvet)); clip-path: polygon(0 0, 100% 0, 50% 100%); filter: drop-shadow(0 5px 8px rgba(0,0,0,0.38)); }
     @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
@@ -211,22 +220,26 @@ export function generateStandaloneHtml(
     .modal-bg.open { display: flex; }
   </style>
 </head>
-<body>
+<body class="${state.sections.envelope ? 'env-locked' : ''}">
   <canvas id="previewParticles"></canvas>
   <div id="viewportScaler">
     <div class="mq-card">
       ${
         state.sections.envelope
-          ? `<div id="mqEnvelope" class="mq-envelope de-velvet">
-        <div style="text-align:center;margin-bottom:24px">
-          <div style="font-family:var(--font-heading);font-size:10.5px;letter-spacing:0.34em;text-transform:uppercase;opacity:0.8">KÍNH GỬI</div>
-          <div id="envGuest" style="font-family:var(--font-script);font-size:40px;line-height:1.15;color:#fdf9f4;margin-top:4px">${escapeHtml(state.couple.previewGuest || 'Anh Huy')}</div>
+          ? `<div id="mqEnvelope" class="mq-envelope">
+        <div class="mq-curtain mq-curtain-l de-velvet"></div>
+        <div class="mq-curtain mq-curtain-r de-velvet"></div>
+        <div class="mq-env-inner">
+          <div style="text-align:center;margin-bottom:24px">
+            <div style="font-family:var(--font-heading);font-size:10.5px;letter-spacing:0.34em;text-transform:uppercase;opacity:0.8">KÍNH GỬI</div>
+            <div id="envGuest" style="font-family:var(--font-script);font-size:40px;line-height:1.15;color:#fdf9f4;margin-top:4px">${escapeHtml(state.couple.previewGuest || 'Anh Huy')}</div>
+          </div>
+          <div class="de-env-box" onclick="openCardEnvelope()" role="button" tabindex="0" aria-label="Mở thiệp">
+            <div class="de-env-flap"></div>
+            <div style="position:absolute;top:52%;left:50%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#9d2236,#650d1c 55%,#2b030a);box-shadow:0 6px 14px rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;color:rgba(255,220,224,0.8);font-size:20px;border:2px solid rgba(255,205,212,0.2)">✿</div>
+          </div>
+          <button type="button" onclick="openCardEnvelope()" style="margin-top:24px;background:none;border:none;color:rgba(246,235,224,0.88);font-family:var(--font-heading);font-style:italic;font-size:13px;cursor:pointer;border-bottom:1px solid rgba(246,235,224,0.4);padding-bottom:2px">— Chạm vào con dấu để mở thư —</button>
         </div>
-        <div class="de-env-box" onclick="openCardEnvelope()" role="button" tabindex="0" aria-label="Mở thiệp">
-          <div class="de-env-flap"></div>
-          <div style="position:absolute;top:52%;left:50%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#9d2236,#650d1c 55%,#2b030a);box-shadow:0 6px 14px rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;color:rgba(255,220,224,0.8);font-size:20px;border:2px solid rgba(255,205,212,0.2)">✿</div>
-        </div>
-        <button type="button" onclick="openCardEnvelope()" style="margin-top:24px;background:none;border:none;color:rgba(246,235,224,0.88);font-family:var(--font-heading);font-style:italic;font-size:13px;cursor:pointer;border-bottom:1px solid rgba(246,235,224,0.4);padding-bottom:2px">— Chạm vào con dấu để mở thư —</button>
       </div>`
           : ''
       }
@@ -601,6 +614,7 @@ export function generateStandaloneHtml(
     function openCardEnvelope() {
       var e = document.getElementById('mqEnvelope');
       if (e) e.classList.add('opened');
+      document.body.classList.remove('env-locked');
       if (CFG.musicMode !== 'off' && !playing) toggleMusic();
     }
 
