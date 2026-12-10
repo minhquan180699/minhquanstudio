@@ -1,0 +1,394 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+/* ==================== 1. STUDIO SHELL STYLES ==================== */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
+
+.studio-grid-bg {
+  background-color: #0b1120;
+  background-image: radial-gradient(#1e293b 1.25px, transparent 1.25px);
+  background-size: 20px 20px;
+}
+
+.device-shell-mobile {
+  width: 412px;
+  max-width: 100%;
+  padding: 11px;
+  border-radius: 44px;
+  background: #1e293b;
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.55), 0 0 0 1px #334155 inset;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), width 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transform-origin: top center;
+}
+
+.device-shell-desktop {
+  width: 740px;
+  max-width: 100%;
+  padding: 10px;
+  border-radius: 18px;
+  background: #1e293b;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.45), 0 0 0 1px #334155 inset;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), width 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transform-origin: top center;
+}
+
+.device-screen {
+  width: 100%;
+  border-radius: 34px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  max-height: calc(100vh - 118px);
+  position: relative;
+  background: #2b060f;
+  scroll-behavior: smooth;
+}
+
+.device-shell-desktop .device-screen {
+  border-radius: 10px;
+}
+
+.device-screen-standalone {
+  border-radius: 0;
+  height: 100dvh;
+  max-height: 100dvh;
+}
+
+/* ==================== 2. CANVA-LIKE LAYER EDITOR OVERLAY ==================== */
+.edit-mode-active [data-layer-id] {
+  cursor: grab;
+  user-select: none;
+  transition: outline-color 0.12s;
+}
+.edit-mode-active [data-layer-id]:hover {
+  outline: 1.5px dashed rgba(244, 63, 94, 0.72);
+  outline-offset: 2px;
+}
+.edit-mode-active [data-layer-id].is-selected {
+  outline: 2px solid #f43f5e !important;
+  outline-offset: 2px;
+}
+.edit-mode-active [data-layer-id].is-locked {
+  cursor: not-allowed;
+}
+.edit-mode-active [data-layer-id].is-editing {
+  cursor: text !important;
+  user-select: text !important;
+  outline: 2px solid #f59e0b !important;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.center-snap-guide {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1.5px;
+  background: linear-gradient(180deg, transparent, #f43f5e, #fbbf24, #f43f5e, transparent);
+  box-shadow: 0 0 10px #f43f5e;
+  z-index: 90;
+  pointer-events: none;
+}
+
+.selection-overlay {
+  position: absolute;
+  pointer-events: none;
+  z-index: 85;
+}
+
+.resize-handle {
+  position: absolute;
+  pointer-events: auto;
+  background: #ffffff;
+  border: 2px solid #f43f5e;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  z-index: 88;
+}
+.handle-corner {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+.handle-nw { top: -6px; left: -6px; cursor: nwse-resize; }
+.handle-ne { top: -6px; right: -6px; cursor: nesw-resize; }
+.handle-sw { bottom: -6px; left: -6px; cursor: nesw-resize; }
+.handle-se { bottom: -6px; right: -6px; cursor: nwse-resize; }
+
+.handle-edge {
+  width: 8px;
+  height: 22px;
+  border-radius: 999px;
+  top: 50%;
+  transform: translateY(-50%);
+  cursor: ew-resize;
+}
+.handle-w { left: -5px; }
+.handle-e { right: -5px; }
+
+/* ==================== 3. DENTELLE WEDDING CARD STYLES ==================== */
+.mq-card {
+  --primary: #6E1626;
+  --accent: #B08968;
+  --bg: #F9F5EE;
+  --text: #3A2825;
+  --velvet: #3E0A16;
+  --font-display: 'Great Vibes', 'Dancing Script', cursive;
+  --font-heading: 'Cormorant Garamond', serif;
+  --font-body: 'Cormorant Garamond', 'Lora', serif;
+  --font-script: 'Great Vibes', 'Dancing Script', cursive;
+  --scale-title: 1;
+  --scale-couple: 1;
+  --scale-body: 1;
+
+  background-color: var(--velvet);
+  color: var(--text);
+  font-family: var(--font-body);
+  width: 100%;
+  min-height: 100%;
+  position: relative;
+  overflow: hidden;
+  line-height: 1.55;
+}
+
+.mq-card .mq-layer {
+  position: relative;
+  box-sizing: border-box;
+}
+.mq-card .mq-layer-hidden {
+  display: none !important;
+}
+.mq-card .mq-custom-layer {
+  position: absolute;
+  top: 120px;
+  left: 50%;
+  z-index: 35;
+  padding: 4px 10px;
+  text-align: center;
+}
+
+/* Crushed Burgundy Velvet backdrop (layered organic folds + luster) */
+.de-velvet-surface {
+  position: relative;
+  background-color: var(--velvet, #3E0A16);
+  background-image:
+    radial-gradient(ellipse 85% 45% at 18% 12%, color-mix(in srgb, var(--primary, #6E1626) 78%, #b3425c) 0%, transparent 62%),
+    radial-gradient(ellipse 70% 50% at 88% 28%, rgba(255, 210, 218, 0.13) 0%, transparent 55%),
+    radial-gradient(ellipse 90% 45% at 24% 56%, rgba(16, 2, 6, 0.72) 0%, transparent 64%),
+    radial-gradient(ellipse 75% 40% at 82% 72%, color-mix(in srgb, var(--primary, #6E1626) 65%, #9c2b43) 0%, transparent 58%),
+    radial-gradient(ellipse 95% 55% at 42% 92%, rgba(14, 2, 5, 0.78) 0%, transparent 68%),
+    linear-gradient(132deg, rgba(255, 220, 226, 0.08) 0%, rgba(15, 2, 6, 0.35) 38%, rgba(185, 58, 86, 0.16) 64%, rgba(18, 3, 7, 0.62) 100%);
+}
+
+/* Luminous Champagne-Blush Silk Satin backdrop */
+.de-silk-surface {
+  position: relative;
+  background-color: #dec7bc;
+  background-image:
+    linear-gradient(180deg, rgba(246, 236, 229, 0.25) 0%, rgba(226, 200, 190, 0.18) 50%, rgba(210, 178, 168, 0.28) 100%),
+    url('/src/assets/images/dentelle_silk_bg_1796876885148.jpg');
+  background-size: cover;
+  background-position: center top;
+  background-repeat: repeat-y;
+}
+
+/* Dentelle Section Heading */
+.de-kicker {
+  font-family: var(--font-heading);
+  font-size: calc(10.5px * var(--scale-title));
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--text) 72%, transparent);
+}
+.de-kicker-light {
+  font-family: var(--font-heading);
+  font-size: calc(10.5px * var(--scale-title));
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  font-weight: 500;
+  color: rgba(249, 241, 232, 0.8);
+}
+.de-script-heading {
+  font-family: var(--font-display);
+  font-size: calc(38px * var(--scale-title));
+  line-height: 1.15;
+  color: var(--primary);
+  font-weight: 400;
+  text-wrap: balance;
+}
+.de-script-heading-light {
+  font-family: var(--font-display);
+  font-size: calc(40px * var(--scale-title));
+  line-height: 1.15;
+  color: #f8f1e8;
+  font-weight: 400;
+  text-wrap: balance;
+}
+
+/* Translucent Ivory Cotton Stationery Card */
+.de-stationery-card {
+  background: rgba(249, 245, 238, 0.86);
+  backdrop-filter: blur(4px);
+  border: 1px solid rgba(110, 22, 38, 0.16);
+  box-shadow: 0 12px 30px rgba(62, 16, 26, 0.12);
+  padding: 6px;
+}
+.de-stationery-inner {
+  border: 1px solid rgba(110, 22, 38, 0.22);
+  padding: 20px 18px;
+}
+
+/* Scalloped Letter Card */
+.de-scallop-letter {
+  filter: drop-shadow(0 14px 28px rgba(56, 15, 24, 0.18));
+}
+.de-scallop-body {
+  background: #f9f5ee;
+  padding: 16px 20px 22px;
+}
+
+/* Keepsake hover lift */
+.de-keepsake-btn {
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), filter 0.25s ease;
+}
+.de-keepsake-btn:hover {
+  transform: translateY(-3px) scale(1.015);
+}
+
+/* Vinyl rotation */
+@keyframes deSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.de-vinyl-spin {
+  animation: deSpin 9s linear infinite;
+}
+
+/* Photobooth strip */
+.de-filmstrip {
+  background: #faf6ef;
+  padding: 7px 7px 14px;
+  box-shadow: 0 14px 28px rgba(32, 8, 14, 0.3);
+}
+.de-filmstrip img {
+  width: 100%;
+  aspect-ratio: 4 / 3.2;
+  object-fit: cover;
+  display: block;
+  filter: grayscale(100%) contrast(1.06);
+}
+
+/* Dentelle Envelope Overlay */
+.mq-envelope {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: calc(100vh - 118px);
+  min-height: 620px;
+  z-index: 75;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 22px;
+  transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1), transform 0.65s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.65s;
+}
+.mq-envelope.opened {
+  opacity: 0;
+  transform: scale(1.04);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.de-env-box {
+  position: relative;
+  width: 286px;
+  max-width: 100%;
+  aspect-ratio: 1.44 / 1;
+  background: linear-gradient(155deg, color-mix(in srgb, var(--primary) 88%, #1d0409) 0%, color-mix(in srgb, var(--velvet) 90%, #110205) 100%);
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 220, 224, 0.14);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.de-env-flap-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 58%;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--primary) 95%, #2b060d) 0%, color-mix(in srgb, var(--velvet) 95%, #160307) 100%);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.38));
+}
+.de-env-fold-left {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(120deg, rgba(255, 215, 222, 0.08) 0%, transparent 55%);
+  clip-path: polygon(0 0, 50% 56%, 0 100%);
+}
+.de-env-fold-right {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(240deg, rgba(0, 0, 0, 0.25) 0%, transparent 55%);
+  clip-path: polygon(100% 0, 50% 56%, 100% 100%);
+}
+.de-env-fold-bottom {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, rgba(0, 0, 0, 0.28) 0%, rgba(255, 215, 220, 0.06) 100%);
+  clip-path: polygon(0 100%, 50% 52%, 100% 100%);
+}
+
+/* Calendar heart day */
+.de-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px 2px;
+  font-variant-numeric: tabular-nums;
+}
+.de-cal-cell {
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  color: var(--text);
+  position: relative;
+}
+
+.mq-qr-img {
+  width: 148px;
+  max-width: 100%;
+  border-radius: 8px;
+  margin: 8px auto;
+  display: block;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mq-envelope,
+  .device-shell-mobile,
+  .device-shell-desktop,
+  .de-keepsake-btn,
+  .de-vinyl-spin {
+    transition: none;
+    animation: none;
+  }
+}

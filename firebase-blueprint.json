@@ -1,0 +1,161 @@
+{
+  "entities": {
+    "Invitation": {
+      "title": "Published Wedding Invitation",
+      "description": "A compact (<1MB) published Dentelle wedding invitation accessible via public link.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Public URL identifier matching the document ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the creator who published this invitation."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Whether anyone with this specific link can view the invitation publicly."
+        },
+        "payloadSizeKb": {
+          "type": "number",
+          "description": "Estimated optimized mobile transfer size in kilobytes (target <= 1024)."
+        },
+        "couple": {
+          "type": "object",
+          "description": "Couple names, family parents, biographies, story, quote, and thank-you note."
+        },
+        "schedule": {
+          "type": "object",
+          "description": "Main wedding date, time, lunar date, city, ceremony/party events, timeline, and dress code."
+        },
+        "media": {
+          "type": "object",
+          "description": "Optimized mobile photo URLs or compressed data URLs and music settings."
+        },
+        "theme": {
+          "type": "object",
+          "description": "Palette colors (primary, accent, bg, text, velvet) and particle effect."
+        },
+        "typography": {
+          "type": "object",
+          "description": "Font pairing ID and scale factors."
+        },
+        "sections": {
+          "type": "object",
+          "description": "Visibility toggles for each invitation section."
+        },
+        "settings": {
+          "type": "object",
+          "description": "Viewport lock settings (lock390)."
+        },
+        "gift": {
+          "type": "object",
+          "description": "VietQR bank ID, account number, account name, and note."
+        },
+        "rsvpNote": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Invitation RSVP subtitle note."
+        },
+        "layers": {
+          "type": "object",
+          "description": "Per-layer positioning and typography overrides."
+        },
+        "customLayers": {
+          "type": "array",
+          "description": "Bounded list (<= 20) of custom text or sticker layers."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the invitation link was first published."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest published update."
+        }
+      },
+      "required": [
+        "slug",
+        "ownerId",
+        "isPublic",
+        "payloadSizeKb",
+        "couple",
+        "schedule",
+        "media",
+        "theme",
+        "typography",
+        "sections",
+        "settings",
+        "gift",
+        "rsvpNote",
+        "layers",
+        "customLayers",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Wish": {
+      "title": "Guest RSVP & Wish",
+      "description": "A wedding wish and attendance confirmation submitted by a guest viewing a published invitation link.",
+      "type": "object",
+      "properties": {
+        "inviteId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent invitation slug/ID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Guest display name."
+        },
+        "side": {
+          "type": "string",
+          "enum": ["khách nhà trai", "khách nhà gái"],
+          "maxLength": 32,
+          "description": "Which family side the guest belongs to."
+        },
+        "attend": {
+          "type": "string",
+          "enum": ["Hân hạnh tham dự", "Xin phép vắng mặt"],
+          "maxLength": 40,
+          "description": "Attendance confirmation choice."
+        },
+        "msg": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400,
+          "description": "Guest congratulatory message."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the guest submitted the wish."
+        }
+      },
+      "required": ["inviteId", "name", "side", "attend", "msg", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/invitations/{inviteId}": {
+      "schema": { "$ref": "#/entities/Invitation" },
+      "description": "Published lightweight wedding invitations accessible publicly by slug; writable only by verified creator."
+    },
+    "/invitations/{inviteId}/wishes/{wishId}": {
+      "schema": { "$ref": "#/entities/Wish" },
+      "description": "Guest RSVPs and wedding wishes scoped to a published invitation."
+    }
+  }
+}

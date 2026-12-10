@@ -1,0 +1,6 @@
+{
+  "name": "MQ Studio",
+  "description": "MQ Studio — Trình thiết kế thiệp cưới trực tuyến kéo thả Layer chuẩn Canva, cá nhân hóa khách mời và xuất file HTML độc lập.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

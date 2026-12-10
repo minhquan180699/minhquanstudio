@@ -1,0 +1,221 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ==================== PRIMITIVES ====================
+    function isValidId(id) {
+      return id is string && id.size() >= 3 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUid(uid) {
+      return uid is string && uid.size() >= 1 && uid.size() <= 128 && uid.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isDocPublic(docData) {
+      return !('isPublic' in docData) || docData.isPublic == true;
+    }
+
+    // ==================== VALIDATION BLUEPRINTS ====================
+    // Compact expression budget (< 320 expressions total, well under Firestore's 1,000 limit)
+    function isValidTheme(theme) {
+      return theme is map
+        && theme.size() == 7
+        && theme.keys().hasOnly(['id', 'primary', 'accent', 'bg', 'text', 'velvet', 'effect'])
+        && theme.id is string && theme.id.size() >= 1 && theme.id.size() <= 48
+        && theme.primary is string && theme.primary.size() <= 24
+        && theme.effect in ['none', 'petals', 'hearts', 'sparkles'];
+    }
+
+    function isValidTypography(typo) {
+      return typo is map
+        && typo.size() == 4
+        && typo.keys().hasOnly(['pair', 'scaleTitle', 'scaleCouple', 'scaleBody'])
+        && typo.pair in ['classic', 'modern', 'romantic']
+        && typo.scaleTitle is number && typo.scaleTitle >= 0.5 && typo.scaleTitle <= 2.0
+        && typo.scaleCouple is number && typo.scaleCouple >= 0.5 && typo.scaleCouple <= 2.0
+        && typo.scaleBody is number && typo.scaleBody >= 0.5 && typo.scaleBody <= 2.0;
+    }
+
+    function isValidMedia(media) {
+      return media is map
+        && media.size() == 6
+        && media.keys().hasOnly(['heroPhoto', 'groomPhoto', 'bridePhoto', 'album', 'musicMode', 'musicUrl'])
+        && media.heroPhoto is string && media.heroPhoto.size() <= 260000
+        && media.groomPhoto is string && media.groomPhoto.size() <= 180000
+        && media.bridePhoto is string && media.bridePhoto.size() <= 180000
+        && media.album is list && media.album.size() <= 6
+        && (media.album.size() == 0 || (media.album[0] is string && media.album[0].size() <= 180000))
+        && media.musicMode in ['musicbox', 'custom', 'off']
+        && media.musicUrl is string && media.musicUrl.size() <= 220000;
+    }
+
+    function isValidCouple(couple) {
+      return couple is map
+        && couple.size() == 18
+        && couple.keys().hasOnly([
+          'previewGuest', 'topTitle', 'groomShort', 'brideShort',
+          'groomBio', 'brideBio', 'groomFather', 'groomMother', 'groomAddress',
+          'brideFather', 'brideMother', 'brideAddress',
+          'inviteTitle', 'inviteText', 'quote', 'storyP1', 'storyP2', 'thankYouNote'
+        ])
+        && couple.groomShort is string && couple.groomShort.size() >= 1 && couple.groomShort.size() <= 60
+        && couple.brideShort is string && couple.brideShort.size() >= 1 && couple.brideShort.size() <= 60
+        && couple.storyP1 is string && couple.storyP1.size() <= 600
+        && couple.storyP2 is string && couple.storyP2.size() <= 600
+        && couple.thankYouNote is string && couple.thankYouNote.size() <= 600;
+    }
+
+    function isValidSchedule(schedule) {
+      return schedule is map
+        && schedule.size() == 9
+        && schedule.keys().hasOnly(['date', 'time', 'city', 'lunarDate', 'ev1', 'ev2', 'timeline', 'dressCodeNote', 'dressCodeColors'])
+        && schedule.date is string && schedule.date.size() >= 1 && schedule.date.size() <= 20
+        && schedule.time is string && schedule.time.size() >= 1 && schedule.time.size() <= 20
+        && schedule.ev1 is map && schedule.ev1.size() == 5
+        && schedule.ev2 is map && schedule.ev2.size() == 5
+        && schedule.timeline is list && schedule.timeline.size() <= 12
+        && (schedule.timeline.size() == 0 || schedule.timeline[0] is map)
+        && schedule.dressCodeNote is string && schedule.dressCodeNote.size() <= 300
+        && schedule.dressCodeColors is list && schedule.dressCodeColors.size() <= 6
+        && (schedule.dressCodeColors.size() == 0 || schedule.dressCodeColors[0] is map);
+    }
+
+    function isValidInvitation(data, inviteId) {
+      return data.keys().hasAll([
+        'slug', 'ownerId', 'isPublic', 'payloadSizeKb', 'couple', 'schedule', 'media',
+        'theme', 'typography', 'sections', 'settings', 'gift', 'rsvpNote',
+        'layers', 'customLayers', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'slug', 'ownerId', 'isPublic', 'payloadSizeKb', 'couple', 'schedule', 'media',
+        'theme', 'typography', 'sections', 'settings', 'gift', 'rsvpNote',
+        'layers', 'customLayers', 'createdAt', 'updatedAt'
+      ])
+      && data.slug == inviteId
+      && isValidId(data.slug)
+      && isValidUid(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.isPublic is bool
+      && data.payloadSizeKb is number && data.payloadSizeKb >= 1 && data.payloadSizeKb <= 1024
+      && isValidCouple(data.couple)
+      && isValidSchedule(data.schedule)
+      && isValidMedia(data.media)
+      && isValidTheme(data.theme)
+      && isValidTypography(data.typography)
+      && data.sections is map && data.sections.size() == 10
+      && data.settings is map && data.settings.size() == 1 && data.settings.lock390 is bool
+      && data.gift is map && data.gift.size() == 7
+      && data.rsvpNote is string && data.rsvpNote.size() <= 400
+      && data.layers is map && data.layers.size() <= 60
+      && data.customLayers is list && data.customLayers.size() <= 20
+      && (data.customLayers.size() == 0 || data.customLayers[0] is map)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidWish(data, inviteId) {
+      return data.keys().hasAll(['inviteId', 'name', 'side', 'attend', 'msg', 'createdAt'])
+        && data.keys().hasOnly(['inviteId', 'name', 'side', 'attend', 'msg', 'createdAt'])
+        && data.inviteId == inviteId
+        && isValidId(data.inviteId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.side in ['khách nhà trai', 'khách nhà gái']
+        && data.attend in ['Hân hạnh tham dự', 'Xin phép vắng mặt']
+        && data.msg is string && data.msg.size() >= 1 && data.msg.size() <= 400
+        && data.createdAt is timestamp;
+    }
+
+    // ==================== COLLECTIONS ====================
+    match /invitations/{inviteId} {
+      // Public when isPublic == true (or non-existent doc probe); owner can always view private drafts
+      allow get: if isValidId(inviteId)
+        && (resource == null || isDocPublic(existing()) || (isSignedIn() && existing().ownerId == request.auth.uid));
+
+      // Only the signed-in owner can list their own published invitations
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(inviteId)
+        && isValidInvitation(incoming(), inviteId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(inviteId)
+        && isValidInvitation(incoming(), inviteId)
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().slug == existing().slug
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Toggle per-link public/private visibility
+          incoming().diff(existing()).affectedKeys().hasOnly(['isPublic', 'updatedAt']) ||
+          // Action 2: Republish invitation content & visibility
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'isPublic', 'payloadSizeKb', 'couple', 'schedule', 'media', 'theme',
+            'typography', 'sections', 'settings', 'gift', 'rsvpNote',
+            'layers', 'customLayers', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(inviteId)
+        && existing().ownerId == request.auth.uid;
+
+      // Guest wishes & RSVPs scoped under each published invitation
+      match /wishes/{wishId} {
+        allow get: if isValidId(inviteId)
+          && isValidId(wishId)
+          && exists(/databases/$(database)/documents/invitations/$(inviteId))
+          && (
+            isDocPublic(get(/databases/$(database)/documents/invitations/$(inviteId)).data) ||
+            (isSignedIn() && get(/databases/$(database)/documents/invitations/$(inviteId)).data.ownerId == request.auth.uid)
+          );
+
+        allow list: if isValidId(inviteId)
+          && existing().inviteId == inviteId
+          && exists(/databases/$(database)/documents/invitations/$(inviteId))
+          && (
+            isDocPublic(get(/databases/$(database)/documents/invitations/$(inviteId)).data) ||
+            (isSignedIn() && get(/databases/$(database)/documents/invitations/$(inviteId)).data.ownerId == request.auth.uid)
+          );
+
+        allow create: if isValidId(inviteId)
+          && isValidId(wishId)
+          && isValidWish(incoming(), inviteId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/invitations/$(inviteId))
+          && isDocPublic(get(/databases/$(database)/documents/invitations/$(inviteId)).data);
+
+        allow update: if false;
+
+        allow delete: if isVerifiedUser()
+          && isValidId(inviteId)
+          && isValidId(wishId)
+          && get(/databases/$(database)/documents/invitations/$(inviteId)).data.ownerId == request.auth.uid;
+      }
+    }
+  }
+}
